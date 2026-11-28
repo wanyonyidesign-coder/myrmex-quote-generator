@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1f7a3d"><title>Myrmex Reports</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="hub.js"></script><script src="clientpick.js"></script><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0A0D0A"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Myrmex Hub">
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1f7a3d"><title>Myrmex Reports</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="hub.js"></script><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0A0D0A"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Myrmex Hub">
 <style>
 :root{--g:#1f7a3d;--gd:#155c2c;--ink:#1b1f1d;--mu:#5b6b60;--bd:#d7e2da;--bg:#f4f7f5;--cd:#fff}
 @media(prefers-color-scheme:dark){:root{--ink:#eef1ef;--mu:#a9b6ae;--bd:#2c3b31;--bg:#121712;--cd:#182019}}
@@ -65,6 +65,7 @@ JC:{n:'Job Completion / Handover',d:'Proof of completed work, commissioning chec
  {t:'Photos (before / after)',f:[['photos','','photos']]},
  {t:'Acceptance',f:[['sigs','','sigs',['Technician','Client (accepted as complete)']]]}]},
 SI:{n:'Site Inspection / Survey',d:'Condition findings, risks and prioritised recommendations',s:[CL,
+ {t:'Approval',f:[['status','Report status (Accepted creates an invoice)','sel',['Draft','Accepted']]]},
  {t:'Inspection details',f:[['purpose','Purpose','sel',['Pre-quote survey','Safety inspection','Fault assessment','Compliance check']],['tech','Inspector','text',0,1],['idate','Inspection date','date',0,1],['tin','Time in','time'],['tout','Time out','time']]},
  {t:'Site overview',f:[['access','Site access & conditions','area'],['power','Power supply','sel',['Mains only','Mains + generator','Solar / hybrid','Not available']],['exist','Existing systems on site','area']]},
  {t:'Findings',f:[['fnd','','table',[['Area / item','t'],['Condition',['Good','Fair','Poor','Critical']],['Notes','t']],'']]},
@@ -72,6 +73,7 @@ SI:{n:'Site Inspection / Survey',d:'Condition findings, risks and prioritised re
  {t:'Recommendations',f:[['rec','','table',[['Action','t'],['Priority',['High','Medium','Low']],['Est. cost (KES)','n']],'c2']]},PH,
  {t:'Sign-off',f:[['sigs','','sigs',['Inspector','Client (acknowledged)']]]}]},
 MS:{n:'Maintenance & Service',d:'Preventive, corrective or emergency visit, with costs',s:[CL,
+ {t:'Approval',f:[['status','Report status (Accepted creates an invoice)','sel',['Draft','Accepted']],['invmat','Materials / parts on the invoice','sel',['Not included','Included']]]},
  {t:'Service details',f:[['mtype','Visit type','sel',['Preventive','Corrective','Emergency']],['category','Service category','svc'],['tech','Technician(s)','text',0,1],['sdate','Date of service','date',0,1],['tin','Time in','time'],['tout','Time out','time']]},
  {t:'Work performed',f:[['work','Description of work carried out','area',0,1]]},
  {t:'Service checklist',f:[['ck','','check',['Visual inspection','Functional test','Cleaning and servicing','Connections and fixings checked','Firmware / settings reviewed']]]},
@@ -129,9 +131,14 @@ function show(v){['home','formv','savedv','rptv'].forEach(id=>$('#'+id).hidden=i
 function home(){$('#home').innerHTML=`<p class="note">Choose a report type to start.</p><div class="types">${Object.entries(TYPES).map(([k,v])=>`<button class="tc" data-type="${k}"><b>${v.n}</b><span>${v.d}</span></button>`).join('')}</div>`;show('home')}
 function start(t){let d=null;try{d=JSON.parse(localStorage.getItem(DK))}catch(e){}
  cur=(d&&d.type===t&&confirm('Resume your unsaved '+TYPES[t].n+' draft?'))?d:blank(t);draw();show('formv')}
-function save(){const l=load(),i=l.findIndex(r=>r.id===cur.id);cur.saved=new Date().toISOString();i>=0?l[i]=cur:l.unshift(cur);if(store(l)){localStorage.removeItem(DK);return true}}
+let note='';
+function save(){note='';const l=load(),i=l.findIndex(r=>r.id===cur.id);cur.saved=new Date().toISOString();
+ if((cur.type==='SI'||cur.type==='MS')&&cur.status==='Accepted'&&!cur.invoiceId&&window.MyrmexInvoicing){const x=MyrmexInvoicing.create('report',cur);
+  if(x.invoice){cur.invoiceId=x.invoice.id;cur.invoiceNum=x.invoice.num;note='Accepted: invoice '+x.invoice.num+(x.created?' was created automatically.':' already exists.')}
+  else note='No invoice created: '+x.reason+'.'}
+ i>=0?l[i]=cur:l.unshift(cur);if(store(l)){localStorage.removeItem(DK);return true}}
 function gen(){const m=[];TYPES[cur.type].s.forEach(s=>s.f.forEach(f=>{if(f[4]===1&&!String(cur[f[0]]||'').trim())m.push(f[1])}));
- if(m.length){alert('Please fill in: '+m.join(', '));return}if(save())rep(cur)}
+ if(m.length){alert('Please fill in: '+m.join(', '));return}if(save()){rep(cur);if(note)alert(note)}}
 function fin(r){const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}},inr=x=>(!r.from||x.date>=r.from)&&(!r.to||x.date<=r.to);
  const q=rd('myrmex_standalone_quotes').filter(inr),iv=rd('myrmex_invoices').filter(x=>inr(x)&&x.status!=='Void');
  if(!q.length&&!iv.length)return'<p class="note">No quotations or invoices found for this period on this device. They are read from the Myrmex quotation and invoice generators when these run on the same site.</p>';
@@ -142,7 +149,7 @@ function fin(r){const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]'
  let h='';
  if(q.length){const acc=q.filter(x=>st(x)==='Accepted'),dec=acc.length+q.filter(x=>st(x)==='Rejected').length;
   h+='<div class="tx"><span>Quotations</span></div>'+kp([['Quotes issued',q.length],['Total quoted',kes(sm(q))],['Accepted value',kes(sm(acc))],['Win rate',dec?Math.round(acc.length/dec*100)+'%':'—']])+tb('Status',grp(q,st),'Quotes')+tb('Division',grp(q,x=>x.division),'Quotes')+tb('Top clients',grp(q,x=>x.client).slice(0,5),'Quotes')}
- if(iv.length){const od=iv.filter(x=>{const d=new Date(x.date);d.setDate(d.getDate()+(x.validity||14));return x.balance>0&&d<new Date()});
+ if(iv.length){const od=iv.filter(x=>{const d=new Date(x.date);const n=parseInt(x.validity);d.setDate(d.getDate()+(isNaN(n)||n<0?14:n)+1);return x.balance>0&&d<new Date()});
   h+='<div class="tx" style="margin-top:10px"><span>Invoices</span></div>'+kp([['Invoiced',kes(sm(iv))],['Collected',kes(sm(iv,x=>x.deposit))],['Outstanding',kes(sm(iv,x=>x.balance))],['Overdue',od.length+(od.length?' ('+kes(sm(od,x=>x.balance))+')':'')]])+tb('Status',grp(iv,st),'Invoices')+tb('Top clients',grp(iv,x=>x.client).slice(0,5),'Invoices')}
  return h}
 function ttab(k,l,cols,calc,r){const rows=(r[k]||[]).filter(x=>rowFilled(cols,x));if(!rows.length)return'';let s=0;
@@ -166,7 +173,7 @@ function rep(r){const D=TYPES[r.type];
 let flt='';
 function saved(){const l=load().filter(r=>!flt||r.type===flt);
  $('#savedv').innerHTML=`<div class="act"><select id="flt" style="width:auto"><option value="">All types</option>${Object.keys(TYPES).map(k=>`<option value="${k}"${flt===k?' selected':''}>${TYPES[k].n}</option>`).join('')}</select><button data-act="exp">Export backup</button><button data-act="imp">Import backup</button><input type="file" id="impf" accept="application/json" hidden></div><p class="note">Reports are stored only in this browser. Export a backup regularly.</p>`
- +(l.length?l.map(r=>`<div class="card sv"><div><b>${esc(r.client||(r.type==='FN'?r.title:'')||TYPES[r.type].n)}${r.site?' — '+esc(r.site):''}</b><br><small>${esc(r.ref)} · ${TYPES[r.type].n} · ${esc(r.date)}</small></div><div class="act" style="margin:0"><button data-view="${r.id}">View</button><button data-edit="${r.id}">Edit</button><button class="x" data-rm="${r.id}">Delete</button></div></div>`).join(''):'<p class="note">No saved reports yet.</p>');show('savedv')}
+ +(l.length?l.map(r=>`<div class="card sv"><div><b>${esc(r.client||(r.type==='FN'?r.title:'')||TYPES[r.type].n)}${r.site?' — '+esc(r.site):''}</b><br><small>${esc(r.ref)} · ${TYPES[r.type].n} · ${esc(r.date)}${r.status?' · '+esc(r.status):''}${r.invoiceNum?' · '+esc(r.invoiceNum):''}</small></div><div class="act" style="margin:0"><button data-view="${r.id}">View</button><button data-edit="${r.id}">Edit</button><button class="x" data-rm="${r.id}">Delete</button></div></div>`).join(''):'<p class="note">No saved reports yet.</p>');show('savedv')}
 function down(f,cb){const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>{const s=Math.min(1,900/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.6))};i.src=r.result};r.readAsDataURL(f)}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset,f=id=>load().find(r=>String(r.id)===id)||(cur&&String(cur.id)===id?cur:null);
  if(d.go==='home')home();else if(d.go==='saved')saved();
@@ -176,7 +183,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
  else if(d.rm){if(confirm('Delete this report? This cannot be undone.')){store(load().filter(r=>String(r.id)!==d.rm));saved()}}
  else if(d.add){cur[d.add].push([]);draw()}
  else if(d.del){const[k,i]=d.del.split(':');(k==='photos'?cur.photos:cur[k]).splice(+i,1);draw()}
- else if(d.act==='gen')gen();else if(d.act==='save'){if(save())alert(cur.ref+' saved.')}else if(d.act==='home')home();
+ else if(d.act==='gen')gen();else if(d.act==='save'){if(save())alert(cur.ref+' saved.'+(note?'\n'+note:''))}else if(d.act==='home')home();
  else if(d.act==='exp'){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(load(),null,2)],{type:'application/json'}));a.download='myrmex-reports-backup-'+today()+'.json';a.click()}
  else if(d.act==='imp')$('#impf').click()});
 function onEdit(e){const t=e.target,d=t.dataset;

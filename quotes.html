@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Myrmex — Quotation Generator</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="hub.js"></script><script src="clientpick.js"></script><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0A0D0A"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Myrmex Hub">
+<title>Myrmex — Quotation Generator</title><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="hub.js"></script><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png" type="image/png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#0A0D0A"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Myrmex Hub">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -204,6 +204,7 @@ textarea{resize:vertical}
           <div class="form-group" style="margin-bottom:8px"><label>Contingency % (added after discount, before VAT)</label><input id="q-conting" type="number" min="0" value="0" oninput="update()"></div>
           <div class="form-grid" style="margin-bottom:8px"><div class="form-group"><label>Deposit %</label><input id="q-deposit" type="number" min="0" max="100" oninput="update()"></div><div class="form-group"><label>Valid for (days)</label><input id="q-validity" type="number" min="1" oninput="update()"></div></div>
           <div class="form-group" style="margin-bottom:8px"><label>Status</label><select id="q-status" onchange="update()"><option>Draft</option><option>Sent</option><option>Accepted</option><option>Rejected</option></select></div>
+          <div class="form-group" style="margin-bottom:8px"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="q-invmat" style="width:auto;padding:0;margin:0;flex-shrink:0" onchange="update()"> Include materials when this quote is turned into an invoice</label></div>
           <div class="form-group"><label>Prepared by</label><input id="q-preparedby" value="David B. Wanyonyi" oninput="update()"></div>
         </div>
         <div class="sub-label">Project details</div>
@@ -293,7 +294,7 @@ function fillExtra(q){
   set('q-pin',q.pin||''); set('q-disctype',q.discType||'%'); set('q-conting',q.contPct||0); set('q-timeline',q.timeline||''); set('q-excl',q.exclusions||'');
   set('q-warranty',q.warranty!=null?q.warranty:DEF_WARR); set('q-tnc',q.tnc!=null?q.tnc:DEF_TNC);
   set('q-validity',q.validity||30); set('q-vatrate',q.vatRate!=null?q.vatRate:16);
-  set('q-deposit',q.depositPct!=null?q.depositPct:(q.id?0:50)); set('q-status',q.status||'Draft');
+  set('q-deposit',q.depositPct!=null?q.depositPct:(q.id?0:50)); set('q-status',q.status||'Draft'); document.getElementById('q-invmat').checked=!!q.invMaterials;
   S.labor=(q.labor||[]).map(r=>({...r})); S.transport=(q.transport||[]).map(r=>({...r})); S.other=(q.other||[]).map(r=>({...r}));
 }
 
@@ -354,7 +355,7 @@ function collectForm(){
     phone: gv('q-phone'), email: gv('q-email'), location: gv('q-location'),
     division: gv('q-division'), subject: gv('q-subject'), notes: gv('q-notes'),
     exclusions: gv('q-excl'), timeline: gv('q-timeline'), warranty: gv('q-warranty'), tnc: gv('q-tnc'),
-    validity: parseInt(gv('q-validity'))||30, status: gv('q-status')||'Draft', terms: gv('q-terms'),
+    validity: parseInt(gv('q-validity'))||30, status: gv('q-status')||'Draft', invMaterials: document.getElementById('q-invmat').checked, terms: gv('q-terms'),
     incVat: t.incVat, vatRate: t.vatRate, discType: t.discType, discVal: t.dv, contPct: t.contPct, contAmt: Math.round(t.contAmt), discountPct: t.discountPct, discountAmt: Math.round(t.discountAmt),
     depositPct: t.depositPct, deposit: Math.round(t.deposit), balance: Math.round(t.balance),
     items: cp(S.items), labor: cp(S.labor), transport: cp(S.transport), other: cp(S.other),
@@ -434,9 +435,16 @@ function saveDraft(){
   if(idx >= 0) quotes[idx] = {...quotes[idx], ...q};
   else quotes.push(q);
   editingId = q.id;
+  const rec = quotes.find(x => x.id === q.id);
+  let note = '';
+  if(rec.status === 'Accepted' && !rec.invoiceId && window.MyrmexInvoicing){
+    const r = MyrmexInvoicing.create('quote', rec);
+    if(r.invoice){ rec.invoiceId = r.invoice.id; rec.invoiceNum = r.invoice.num; note = '\nAccepted: invoice ' + r.invoice.num + (r.created ? ' was created automatically.' : ' already exists.'); }
+    else note = '\nNo invoice created: ' + r.reason + '.';
+  }
   persist();
   renderQuotesList();
-  alert('Quotation ' + q.num + ' saved.');
+  alert('Quotation ' + q.num + ' saved.' + note);
 }
 
 function persist(){
@@ -487,7 +495,7 @@ function renderQuotesList(){
       <td>${esc(q.client)}</td>
       <td>${esc(q.subject)||'—'}</td>
       <td>${(q.total||0).toLocaleString()}</td>
-      <td>${statusPill(q.status||'Draft')}</td>
+      <td>${statusPill(q.status||'Draft')}${q.invoiceNum?'<br><small style="color:var(--text-muted)">→ '+esc(q.invoiceNum)+'</small>':''}</td>
       <td>${fmtDate(q.date)}</td>
       <td class="row-actions">
         <button class="icon-btn" title="Edit" onclick="loadQuote(${q.id})">✎</button>
@@ -525,7 +533,7 @@ function loadQuote(id){
 function duplicateQuote(id){
   const q = quotes.find(x => x.id === id);
   if(!q) return;
-  const copy = {...q, id: Date.now(), num: nextQuoteNum(), status: 'Draft'};
+  const copy = {...q, id: Date.now(), num: nextQuoteNum(), status: 'Draft', invoiceId: null, invoiceNum: null};
   quotes.push(copy);
   persist();
   renderQuotesList();
@@ -540,9 +548,12 @@ function deleteQuote(id){
 
 function toInvoice(id){
   const q = quotes.find(x => x.id === id); if(!q) return;
-  if(!confirm('Create an invoice from ' + q.num + '? The quotation will be marked Accepted.')) return;
-  try{ localStorage.setItem('myrmex_convert', JSON.stringify(q)); }catch(e){}
-  q.status = 'Accepted'; persist(); location.href = 'invoices.html';
+  if(!confirm('Mark ' + q.num + ' as Accepted and create its invoice?')) return;
+  const r = window.MyrmexInvoicing ? MyrmexInvoicing.create('quote', q) : {invoice:null, reason:'invoicing is not loaded'};
+  if(!r.invoice){ alert('No invoice created: ' + r.reason + '.'); return; }
+  q.status = 'Accepted'; q.invoiceId = r.invoice.id; q.invoiceNum = r.invoice.num;
+  persist(); renderQuotesList();
+  if(confirm((r.created ? 'Invoice ' + r.invoice.num + ' created.' : 'Invoice ' + r.invoice.num + ' already exists.') + ' Open Invoices now?')) location.href = 'invoices.html';
 }
 init();
 if('serviceWorker' in navigator)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
