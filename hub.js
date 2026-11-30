@@ -130,7 +130,7 @@ var DEF_TNC=['1. All amounts are in Kenya Shillings (KES).','2. Payment is due b
 var DIV={'Power & Electrical':'Power Solutions','Security & CCTV':'Security Solutions','Networking & Connectivity':'Networking Solutions'};
 function num(v){var n=parseFloat(v);return isNaN(n)?0:n}
 function read(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
-function nextNum(list){var m=0;list.forEach(function(i){var x=/INV-(\d+)/.exec(i.num||'');if(x)m=Math.max(m,parseInt(x[1],10))});return 'INV-'+String(m+1).padStart(3,'0')}
+function nextNum(list){var m=parseInt(localStorage.getItem('myrmex_invoice_hwm'))||0;list.forEach(function(i){var x=/INV-(\d+)/.exec(i.num||'');if(x)m=Math.max(m,parseInt(x[1],10))});return 'INV-'+String(m+1).padStart(3,'0')}
 function rt(r){return num(r.qty)*(r.dur==null?1:num(r.dur))*num(r.unit)}
 function today(){return new Date().toISOString().slice(0,10)}
 function clean(rows){return (rows||[]).map(function(r){var o={desc:r.desc||'',qty:num(r.qty),unit:num(r.unit)};if(r.dur!=null)o.dur=num(r.dur);return o}).filter(function(r){return rt(r)>0})}
@@ -195,7 +195,7 @@ function create(type,src){
   if(ex)return{invoice:ex,created:false};
   var inv=type==='quote'?fromQuote(src):fromReport(src);
   if(!inv)return{invoice:null,created:false,reason:'there is nothing to invoice (materials are left out unless you choose to include them)'};
-  inv.id=Date.now();inv.num=nextNum(list);list.push(inv);
+  inv.id=Date.now();inv.num=nextNum(list);list.push(inv);try{localStorage.setItem('myrmex_invoice_hwm',String(parseInt(inv.num.slice(4),10)))}catch(e){}
   try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){return{invoice:null,created:false,reason:'storage is full on this device'}}
   return{invoice:inv,created:true};
 }

@@ -214,7 +214,7 @@ td.row-actions{display:table-cell}
             </div>
           </div>
           <div class="form-group" style="margin-bottom:8px"><label>Contingency % (added after discount, before VAT)</label><input id="q-conting" type="number" min="0" value="0" oninput="update()"></div>
-          <div class="form-grid" style="margin-bottom:8px"><div class="form-group"><label>Amount paid so far (KES)</label><input id="q-deposit" type="number" min="0" oninput="update()"></div><div class="form-group"><label>Payment due in (days)</label><input id="q-validity" type="number" min="0" oninput="update()"></div></div>
+          <div class="form-grid" style="margin-bottom:8px"><div class="form-group"><label>Amount paid so far (KES)</label><input id="q-deposit" type="number" min="0" oninput="update()"><button type="button" class="btn btn-secondary" style="margin-top:6px;padding:6px 10px;font-size:12px" onclick="payInFull()">✓ Mark fully paid</button></div><div class="form-group"><label>Payment due in (days)</label><input id="q-validity" type="number" min="0" oninput="update()"></div></div>
           <div class="form-group" style="margin-bottom:8px"><label>Status</label><select id="q-status" onchange="update()"><option>Unpaid</option><option>Void</option></select></div>
           <div class="form-group"><label>Prepared by</label><input id="q-preparedby" value="David B. Wanyonyi" oninput="update()"></div>
         </div>
@@ -265,12 +265,16 @@ function esc(s){
 function gv(id){const el=document.getElementById(id);return el?(el.value||'').trim():'';}
 function fmtDate(d){return d?new Date(d).toLocaleDateString('en-KE',{day:'numeric',month:'long',year:'numeric'}):'';}
 
+const HWM_KEY = 'myrmex_invoice_hwm';
+const numOf = n => { const m = /INV-(\d+)/.exec(n||''); return m ? parseInt(m[1],10) : 0; };
+function hwm(){ return parseInt(localStorage.getItem(HWM_KEY)) || 0; }
+function bumpHwm(){
+  const m = Math.max(hwm(), ...quotes.map(q => numOf(q.num)));
+  try{ localStorage.setItem(HWM_KEY, String(m)); }catch(e){}
+}
 function nextQuoteNum(){
-  const nums = quotes.map(q => {
-    const m = /INV-(\d+)/.exec(q.num||'');
-    return m ? parseInt(m[1],10) : 0;
-  });
-  const next = (nums.length ? Math.max(...nums) : 0) + 1;
+  const nums = quotes.map(q => numOf(q.num)).concat(hwm());
+  const next = Math.max(...nums, 0) + 1;
   return 'INV-' + String(next).padStart(3,'0');
 }
 
@@ -473,6 +477,7 @@ function fresh(){
 }
 
 function persist(){
+  bumpHwm();
   localStorage.setItem(STORAGE_KEY, JSON.stringify(quotes));
 }
 
@@ -529,7 +534,8 @@ function renderQuotesList(){
       <td class="row-actions">
         <button class="icon-btn" title="Edit" onclick="loadQuote(${q.id})">✎</button>
         <button class="icon-btn" title="Duplicate" onclick="duplicateQuote(${q.id})">⧉</button>
-        ${q.status==='Void'?'':`<button class="icon-btn" title="Void" onclick="voidQuote(${q.id})">🚫</button>`}
+        ${(q.status==='Paid'||q.status==='Void')?'':`<button class="icon-btn" title="Mark as paid" onclick="markPaid(${q.id})">✓</button>`}
+        <button class="icon-btn" title="Delete" onclick="deleteInvoice(${q.id})">🗑</button>
       </td>
     </tr>`).join('');
 }
@@ -569,14 +575,33 @@ function duplicateQuote(id){
   renderQuotesList();
 }
 
-function voidQuote(id){
-  if(!confirm('Void this invoice? It stays in the list for your records and its number will not be reused.')) return;
+function deleteInvoice(id){
   fresh();
   const q = quotes.find(x => x.id === id);
   if(!q) return;
-  q.status = 'Void';
+  if(!confirm('Delete invoice ' + (q.num||'') + ' permanently? This cannot be undone.\n\n(To keep a record instead, open it and set Status to Void.) The number will not be reused.')) return;
+  bumpHwm();
+  quotes = quotes.filter(x => x.id !== id);
+  if(editingId === id) editingId = null;
   persist();
   renderQuotesList();
+}
+
+function markPaid(id){
+  fresh();
+  const q = quotes.find(x => x.id === id);
+  if(!q) return;
+  if(!confirm('Mark ' + (q.num||'this invoice') + ' as fully paid (KES ' + (q.total||0).toLocaleString() + ')?')) return;
+  q.deposit = q.total || 0; q.balance = 0; q.status = 'Paid';
+  q.paidDate = new Date().toISOString().slice(0,10);
+  persist();
+  renderQuotesList();
+}
+
+function payInFull(){
+  const t = computeTotals();
+  document.getElementById('q-deposit').value = Math.round(t.total);
+  update();
 }
 
 init();
