@@ -29,7 +29,7 @@ table{width:100%;border-collapse:collapse;font-size:.86rem;margin-bottom:6px}th,
 .tx{white-space:pre-wrap;font-size:.9rem;line-height:1.45;margin-bottom:8px}
 .kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}.kp div{background:#e8f4ec;border-radius:8px;padding:8px;font-size:.72rem;color:#5b6b60}.kp b{display:block;font-size:1rem;color:#155c2c}
 .pg{display:flex;flex-wrap:wrap;gap:8px}.pg div{width:150px;font-size:.72rem;color:#5b6b60}.pg img{width:150px;height:110px;object-fit:cover;border-radius:6px}
-.sg{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px}.sg div{border-top:1px solid #999;padding-top:5px;font-size:.84rem}.sg img{max-height:55px;display:block}
+.sg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;margin-top:22px}.sg>div{border-top:1px solid #999;padding-top:5px;font-size:.84rem}.sgd,.sgt{margin-top:8px}.ts{font-family:"Segoe Script","Bradley Hand","Brush Script MT","Snell Roundhand","Apple Chancery",cursive;font-size:1.45rem;line-height:1.3;min-height:55px;display:flex;align-items:flex-end;color:inherit;max-width:100%;overflow-wrap:anywhere;word-break:break-word}.tsp{font-family:"Segoe Script","Bradley Hand","Brush Script MT","Snell Roundhand","Apple Chancery",cursive;font-size:1.3rem;line-height:1.3;min-height:34px;margin-top:6px;max-width:100%;overflow-wrap:anywhere;word-break:break-word}.sg img{max-height:55px;display:block}
 .tt{text-align:right;font-size:.9rem}.ft{text-align:center;font-size:.72rem;color:#8a978d;margin-top:18px}
 @media(max-width:560px){.g2,.types,.rg,.sg{grid-template-columns:1fr}.kp{grid-template-columns:1fr 1fr}.rp{padding:16px}}
 @media print{body{background:#fff;padding:0}.top,.nav,.act{display:none!important}.rp{border:none;padding:0}.rs,tr{page-break-inside:avoid}.rh,.kp div{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
@@ -65,7 +65,7 @@ JC:{n:'Job Completion / Handover',d:'Proof of completed work, commissioning chec
  {t:'Photos (before / after)',f:[['photos','','photos']]},
  {t:'Acceptance',f:[['sigs','','sigs',['Technician','Client (accepted as complete)']]]}]},
 SI:{n:'Site Inspection / Survey',d:'Condition findings, risks and prioritised recommendations',s:[CL,
- {t:'Approval',f:[['status','Report status (Accepted creates an invoice)','sel',['Draft','Accepted']]]},
+ {t:'Approval',n:'Set to Accepted to create an invoice automatically.',f:[['status','Report status','sel',['Draft','Accepted']]]},
  {t:'Inspection details',f:[['purpose','Purpose','sel',['Pre-quote survey','Safety inspection','Fault assessment','Compliance check']],['tech','Inspector','text',0,1],['idate','Inspection date','date',0,1],['tin','Time in','time'],['tout','Time out','time']]},
  {t:'Site overview',f:[['access','Site access & conditions','area'],['power','Power supply','sel',['Mains only','Mains + generator','Solar / hybrid','Not available']],['exist','Existing systems on site','area']]},
  {t:'Findings',f:[['fnd','','table',[['Area / item','t'],['Condition',['Good','Fair','Poor','Critical']],['Notes','t']],'']]},
@@ -73,7 +73,7 @@ SI:{n:'Site Inspection / Survey',d:'Condition findings, risks and prioritised re
  {t:'Recommendations',f:[['rec','','table',[['Action','t'],['Priority',['High','Medium','Low']],['Est. cost (KES)','n']],'c2']]},PH,
  {t:'Sign-off',f:[['sigs','','sigs',['Inspector','Client (acknowledged)']]]}]},
 MS:{n:'Maintenance & Service',d:'Preventive, corrective or emergency visit, with costs',s:[CL,
- {t:'Approval',f:[['status','Report status (Accepted creates an invoice)','sel',['Draft','Accepted']],['invmat','Materials / parts on the invoice','sel',['Not included','Included']]]},
+ {t:'Approval',n:'Set to Accepted to create an invoice automatically.',f:[['status','Report status','sel',['Draft','Accepted']],['invmat','Materials / parts on the invoice','sel',['Not included','Included']]]},
  {t:'Service details',f:[['mtype','Visit type','sel',['Preventive','Corrective','Emergency']],['category','Service category','svc'],['tech','Technician(s)','text',0,1],['sdate','Date of service','date',0,1],['tin','Time in','time'],['tout','Time out','time']]},
  {t:'Work performed',f:[['work','Description of work carried out','area',0,1]]},
  {t:'Service checklist',f:[['ck','','check',['Visual inspection','Functional test','Cleaning and servicing','Connections and fixings checked','Firmware / settings reviewed']]]},
@@ -109,7 +109,7 @@ function fld(f){const[k,l,t,x,y]=f,v=cur[k];
  if(t==='table')return tbl(k,l,x,y);
  if(t==='check')return x.map((it,i)=>`<div class="ck"><span>${it}</span><select data-c="${k}:${i}">${['','Pass','Fail','N/A'].map(o=>`<option${(cur[k]||[])[i]===o?' selected':''}>${o}</option>`).join('')}</select></div>`).join('');
  if(t==='photos')return`<input type="file" id="pin" accept="image/*" multiple><div class="ph">${cur.photos.map((p,i)=>`<div><img src="${p.s}"><input data-cap="${i}" placeholder="Caption" value="${esc(p.c)}"><button class="x" data-del="photos:${i}">Remove</button></div>`).join('')}</div>`;
- if(t==='sigs')return`<div class="g2">${x.map(n=>`<div><label>${n}</label><canvas data-sg="${n}"></canvas><button class="x" data-clr="1">Clear</button></div>`).join('')}</div>`;
+ if(t==='sigs')return`<div class="g2">${x.map(n=>{const m=(cur.sigm||{})[n]||'Draw',tn=(cur.sign||{})[n]||'';return`<div class="sgb"><label>${n}</label><select data-sm="${esc(n)}"><option value="Draw"${m==='Draw'?' selected':''}>Draw signature</option><option value="Type"${m==='Type'?' selected':''}>Type name</option></select><div class="sgd"${m==='Type'?' style="display:none"':''}><canvas data-sg="${n}"></canvas><button class="x" data-clr="1">Clear</button></div><div class="sgt"${m==='Type'?'':' style="display:none"'}><input data-sn="${esc(n)}" placeholder="Type full name" value="${esc(tn)}"><div class="tsp">${esc(tn)}</div></div></div>`}).join('')}</div>`;
  if(t==='costs')return COSTS.map(c=>tbl(c[0],c[1],c[2],c[3])).join('')+`<label><input type="checkbox" data-k="vat" style="width:auto" ${cur.vat?'checked':''}> Apply VAT (16%)</label><div id="ctot"></div>`;
  if(t==='fin')return'<div id="finbox"></div>'}
 function pad(c){const n=c.dataset.sg,x=c.getContext('2d'),W=500,H=170;c.width=W;c.height=H;
@@ -123,7 +123,7 @@ function calc(){for(const k in T){const[cols,cl]=T[k];if(!cl||!cur[k])continue;l
  const c=$('#ctot');if(c)c.innerHTML=ctot(cur);const f=$('#finbox');if(f)f.innerHTML=fin(cur)}
 function draw(){T={};const D=TYPES[cur.type];
  $('#formv').innerHTML=`<h2 style="color:var(--g);margin:6px 0">${D.n}</h2><div class="card"><div class="g2"><div>${inp('date','Report date','date',cur.date)}</div><div><label>Report reference</label><input value="${esc(cur.ref)}" readonly></div></div>${inp('link','Linked quote / job ref (optional)','text',cur.link)}</div>`
- +D.s.map(s=>`<div class="card"><h3>${s.t}</h3>${s.f.map(fld).join('')}</div>`).join('')
+ +D.s.map(s=>`<div class="card"><h3>${s.t}</h3>${s.n?`<p class="note">${s.n}</p>`:''}${s.f.map(fld).join('')}</div>`).join('')
  +'<div class="act"><button class="p" data-act="gen">Generate report</button><button data-act="save">Save</button><button data-act="home">Cancel</button></div>';
  document.querySelectorAll('canvas[data-sg]').forEach(pad);calc()}
 function draft(){clearTimeout(tmr);tmr=setTimeout(()=>{try{localStorage.setItem(DK,JSON.stringify(cur))}catch(e){}},400)}
@@ -156,7 +156,7 @@ function ttab(k,l,cols,calc,r){const rows=(r[k]||[]).filter(x=>rowFilled(cols,x)
  const h=cols.map(([c,ct])=>`<th${ct==='n'?' class="r"':''}>${c}</th>`).join('')+(calc?'<th class="r">Amount</th>':'');
  const bd=rows.map(x=>{const a=calc?rowAmt(calc,x):0;s+=a;return'<tr>'+cols.map(([,ct],j)=>`<td${ct==='n'?' class="r"':''}>${esc(x[j])}</td>`).join('')+(calc?`<td class="r">${kes(a)}</td>`:'')+'</tr>'}).join('');
  return(l?`<div class="tx"><span>${l}</span></div>`:'')+`<table><tr>${h}</tr>${bd}</table>`+(calc&&!['mat','lab','trn'].includes(k)?`<div class="tt">Total: <b>${kes(s)}</b></div>`:'')}
-function sec(s,r){let g='',b='';
+function sec(s,r){if(s.t==='Approval')return'';let g='',b='';
  for(const[k,l,t,x,y]of s.f){const v=r[k];
   if(['text','date','time','sel'].includes(t)){if(v)g+=`<div><span>${l}</span>${esc(v)}</div>`}
   else if(t==='svc')g+=`<div><span>Category</span>${esc(r.category)}</div><div><span>Specific service</span>${esc(r.sub)}</div>`;
@@ -164,7 +164,7 @@ function sec(s,r){let g='',b='';
   else if(t==='table')b+=ttab(k,l,x,y,r);
   else if(t==='check'){const a=x.map((it,i)=>[it,(r[k]||[])[i]]).filter(z=>z[1]);if(a.length)b+=`<table><tr><th>Check</th><th>Result</th></tr>${a.map(z=>`<tr><td>${z[0]}</td><td>${z[1]}</td></tr>`).join('')}</table>`}
   else if(t==='photos'){if(r.photos.length)b+=`<div class="pg">${r.photos.map(p=>`<div><img src="${p.s}">${esc(p.c)}</div>`).join('')}</div>`}
-  else if(t==='sigs')b+=`<div class="sg">${x.map(n=>`<div>${r.sigs[n]?`<img src="${r.sigs[n]}">`:'<br><br>'}${n}</div>`).join('')}</div>`;
+  else if(t==='sigs')b+=`<div class="sg">${x.map(n=>{const ty=(r.sigm||{})[n]==='Type',nm=(r.sign||{})[n];return`<div>${ty?(nm?`<div class="ts">${esc(nm)}</div>`:'<br><br>'):(r.sigs[n]?`<img src="${r.sigs[n]}">`:'<br><br>')}${n}</div>`}).join('')}</div>`;
   else if(t==='costs')b+=COSTS.map(c=>ttab(c[0],c[1],c[2],c[3],r)).join('')+ctot(r);
   else if(t==='fin')b+=fin(r)}
  return g||b?`<div class="rs"><h4>${s.t}</h4>${g?`<div class="rg">${g}</div>`:''}${b}</div>`:''}
@@ -195,6 +195,8 @@ function onEdit(e){const t=e.target,d=t.dataset;
  else if(d.t){const[k,i,j]=d.t.split(':');cur[k][i][j]=t.value}
  else if(d.c){const[k,i]=d.c.split(':');(cur[k]=cur[k]||[])[+i]=t.value}
  else if(d.cap!=null)cur.photos[+d.cap].c=t.value;
+ else if(d.sm!=null){(cur.sigm=cur.sigm||{})[d.sm]=t.value;const b=t.closest('.sgb'),ty=t.value==='Type';b.querySelector('.sgd').style.display=ty?'none':'';b.querySelector('.sgt').style.display=ty?'':'none'}
+ else if(d.sn!=null){(cur.sign=cur.sign||{})[d.sn]=t.value;t.nextElementSibling.textContent=t.value}
  calc();draft()}
 document.addEventListener('input',onEdit);document.addEventListener('change',onEdit);
 home();

@@ -76,7 +76,9 @@ textarea{resize:vertical}
 .status-Rejected{background:rgba(255,101,104,0.16);color:#FF6568}
 .status-Unpaid{background:rgba(255,193,7,0.16);color:#FFC107}.status-Part-paid{background:rgba(91,156,255,0.16);color:#5B9CFF}.status-Paid{background:rgba(76,175,80,0.16);color:#4CAF50}.status-Overdue,.status-Void{background:rgba(255,101,104,0.16);color:#FF6568}
 .empty{text-align:center;padding:40px 20px;color:var(--text-muted)}
-.row-actions{display:flex;gap:6px}
+.row-actions{white-space:nowrap}
+td.row-actions{display:table-cell}
+.row-actions .icon-btn{margin-right:5px}
 .icon-btn{background:var(--field);border:1px solid var(--border-strong);border-radius:6px;width:28px;height:28px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-secondary)}
 .icon-btn:hover{color:var(--text);border-color:var(--brand-mid)}
 
@@ -123,8 +125,6 @@ textarea{resize:vertical}
   .cols{grid-template-columns:1fr!important}
 }
 @media (max-width:700px){
-  .rtable th:nth-child(3),.rtable td:nth-child(3){display:none}
-  .rtable th,.rtable td{padding:9px 8px;white-space:nowrap}
   .form-grid{grid-template-columns:1fr}
   .q-header,.q-body{padding:14px 16px}
   .q-footer{padding:9px 16px;flex-wrap:wrap;gap:4px}
@@ -143,6 +143,16 @@ textarea{resize:vertical}
   .q-doc{box-shadow:none;border-radius:0}
   .q-header,.q-bank,.q-subject-box,.q-table th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .q-table tr,.q-header,.q-bank,.q-footer,.q-sig,.q-sec-title{page-break-inside:avoid}
+}
+@media (max-width:700px){
+  .rtable{font-size:12px}
+  .rtable th,.rtable td{padding:9px 4px}
+  .rtable th:nth-child(3),.rtable td:nth-child(3),.rtable th:nth-child(4),.rtable td:nth-child(4),.rtable th:nth-child(5),.rtable td:nth-child(5),.rtable th:nth-child(8),.rtable td:nth-child(8){display:none}
+  .rtable td:nth-child(1){white-space:nowrap}
+  .rtable td:nth-child(2){max-width:84px;overflow-wrap:anywhere}
+  .rtable .status-pill{white-space:nowrap;padding:3px 6px;display:inline-block}
+  td.row-actions{white-space:normal;width:60px}
+  .row-actions .icon-btn{width:26px;height:26px;margin:0 3px 3px 0}
 }
 </style>
 </head>
