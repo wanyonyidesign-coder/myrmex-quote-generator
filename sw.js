@@ -1,11 +1,16 @@
-const CACHE_NAME = 'myrmex-hub-v6';
+const CACHE_NAME = 'myrmex-app-v11';
 const ASSETS = [
   './index.html',
+  './home.html',
+  './clients.html',
+  './tools.html',
   './quotes.html',
   './invoices.html',
   './reports.html',
   './hub.js',
+  './clientpick.js',
   './checklist.html',
+  './warranties.html',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
@@ -13,7 +18,9 @@ const ASSETS = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) =>
+      Promise.all(ASSETS.map((a) => cache.add(a).catch(() => {})))
+    )
   );
   self.skipWaiting();
 });

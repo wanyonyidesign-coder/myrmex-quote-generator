@@ -6,7 +6,8 @@ var CK='myrmex_clients_v1',busy=false;
 var SETS=[
  {name:'#q-client',phone:'#q-phone',email:'#q-email',place:'#q-location'},
  {name:'input[data-k="client"]',phone:'input[data-k="phone"]',place:'input[data-k="site"]'},
- {name:'input[data-field="clientName"]',contact:'input[data-field="clientContact"]'}
+ {name:'input[data-field="clientName"]',contact:'input[data-field="clientContact"]'},
+ {name:'#w-client',phone:'#w-phone',email:'#w-email',place:'#w-addr'}
 ];
 function nk(s){return String(s||'').trim().toLowerCase().replace(/\s+/g,' ')}
 function clients(){try{var v=JSON.parse(localStorage.getItem(CK)||'[]');return Array.isArray(v)?v.filter(function(c){return c&&c.name}):[]}catch(e){return[]}}

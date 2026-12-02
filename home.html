@@ -8,7 +8,7 @@ body{background:var(--surf);color:var(--text);font-family:-apple-system,BlinkMac
 h1{font-size:22px;margin-bottom:4px}.sub{color:var(--mut);font-size:13px;margin-bottom:18px}
 .cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px}
 .c{display:block;background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:18px;text-decoration:none;color:var(--text)}.c:hover{border-color:var(--mid)}
-.c b{display:block;font-size:16px;margin-bottom:4px}.c span{font-size:12.5px;color:var(--sec)}.c i{display:block;font-style:normal;font-size:11px;color:var(--mid);margin-top:10px;font-weight:600}
+.c .ci{width:22px;height:22px;color:var(--mid);display:block;margin-bottom:10px}.c b{display:block;font-size:16px;margin-bottom:4px}.c span{font-size:12.5px;color:var(--sec)}.c i{display:block;font-style:normal;font-size:11px;color:var(--mid);margin-top:10px;font-weight:600}
 .k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}.k div{background:var(--field);border-radius:10px;padding:12px;font-size:11px;color:var(--mut)}.k b{display:block;font-size:15px;color:var(--text);margin-top:3px}
 .box{background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:16px}.box p{font-size:12.5px;color:var(--sec);margin:4px 0 12px}
 button{background:var(--field);color:var(--text);border:1px solid var(--bds);border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;cursor:pointer;margin-right:8px}button:hover{border-color:var(--mid)}
@@ -18,16 +18,18 @@ button{background:var(--field);color:var(--text);border:1px solid var(--bds);bor
 <h1 id="hi">Welcome</h1><div class="sub"><span id="hd"></span> · <a href="#" id="hc" style="color:var(--mid);text-decoration:none;font-weight:600">Change name</a></div>
 <form id="hf" style="display:none;gap:8px;margin:0 0 14px"><input id="hn" maxlength="40" placeholder="What should we call you?" autocomplete="given-name" style="flex:1;min-width:0;background:var(--field);color:var(--text);border:1px solid var(--bds);border-radius:8px;padding:10px 12px;font:inherit;font-size:14px"><button type="submit" style="background:var(--mid);border:0;color:#fff;border-radius:8px;padding:10px 16px;font-weight:600;font-size:14px;cursor:pointer">Save</button></form>
 <div class="cards">
-<a class="c" href="clients.html"><b>Clients</b><span id="scl"></span><i>Open →</i></a>
-<a class="c" href="quotes.html"><b>Quotations</b><span id="sq"></span><i>Open →</i></a>
-<a class="c" href="invoices.html"><b>Invoices</b><span id="si"></span><i>Open →</i></a>
-<a class="c" href="reports.html"><b>Reports</b><span id="sr"></span><i>Open →</i></a>
-<a class="c" href="checklist.html"><b>Property Checklist</b><span id="sc"></span><i>Open →</i></a>
-<a class="c" href="tools.html"><b>Property Tools</b><span>Calculators and property assessment tools.</span><i>Open →</i></a></div>
+<a class="c" href="clients.html"><svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5a3 3 0 010 6M18 14c2 .6 3.5 2.6 3.5 5"/></svg><b>Clients</b><span id="scl"></span><i>Open →</i></a>
+<a class="c" href="quotes.html"><svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h7"/></svg><b>Quotations</b><span id="sq"></span><i>Open →</i></a>
+<a class="c" href="invoices.html"><svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg><b>Invoices</b><span id="si"></span><i>Open →</i></a>
+<a class="c" href="reports.html"><svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="M8 16v-5M12 16V8M16 16v-3"/></svg><b>Reports</b><span id="sr"></span><i>Open →</i></a>
+<a class="c" href="warranties.html"><svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><b>Product Warranties</b><span id="sw"></span><i>Open →</i></a>
+<a class="c" href="checklist.html"><svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M3.5 6l1.5 1.5L7 5M3.5 12l1.5 1.5L7 11M3.5 18l1.5 1.5L7 17"/></svg><b>Property Checklist</b><span id="sc"></span><i>Open →</i></a>
+<a class="c" href="tools.html"><svg class="ci" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 00-5 5L3 18l3 3 6.5-6.5a4 4 0 005-5l-2.5 2.5-2.5-.5-.5-2.5z"/></svg><b>Property Tools</b><span>Calculators and property assessment tools.</span><i>Open →</i></a></div>
 <div class="k" id="kp"></div>
+<div class="box" id="syn" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><div><b>Cloud sync</b><p id="synt" style="margin:4px 0 0"></p></div><button id="synb" style="margin:0">Sync now</button></div></div>
 <div class="box"><b>Backup</b><p>Everything is stored only in this browser. Export a backup regularly, and import it to restore or move to another device.</p><button id="ex">Export all data</button><button id="im">Import backup</button><input type="file" id="imf" accept="application/json" hidden></div>
 </div><script>
-const KEYS={quotes:'myrmex_standalone_quotes',invoices:'myrmex_invoices',reports:'myrmexReports_v2',checklist:'myrmexChecklistDrafts_v1',clients:'myrmex_clients_v1'};
+const KEYS={quotes:'myrmex_standalone_quotes',invoices:'myrmex_invoices',reports:'myrmexReports_v2',checklist:'myrmexChecklistDrafts_v1',clients:'myrmex_clients_v1',warranties:'myrmex_warranties'};
 const rd=k=>{try{return JSON.parse(localStorage.getItem(k)||'[]')}catch(e){return[]}},$=i=>document.getElementById(i);
 const kes=n=>'KES '+Math.round(n||0).toLocaleString('en-KE'),sm=(a,f)=>a.reduce((s,x)=>s+(f(x)||0),0);
 const Q=rd(KEYS.quotes),I=rd(KEYS.invoices).filter(x=>x.status!=='Void'),R=rd(KEYS.reports),C=rd(KEYS.checklist);
@@ -36,6 +38,8 @@ const sent=Q.filter(x=>x.status==='Sent'),O=I.filter(od);
 $('scl').textContent=rd(KEYS.clients).length+' saved';$('sq').textContent=Q.length+' saved · '+sent.length+' awaiting reply';
 $('si').textContent=I.length+' saved · '+I.filter(x=>x.balance>0).length+' unpaid';
 $('sr').textContent=R.length+' saved';
+const W=rd(KEYS.warranties).filter(x=>x.status!=='Void'),wd=x=>{const e=x.end?new Date(x.end+'T00:00:00'):null;return e?Math.round((e-new Date().setHours(0,0,0,0))/864e5):null};
+$('sw').textContent=W.length+' saved · '+W.filter(x=>{const d=wd(x);return d!=null&&d>=0&&d<=30}).length+' ending within 30 days';
 $('sc').textContent=C.length+' saved · '+C.filter(x=>x.status!=='complete').length+' in draft';
 $('kp').innerHTML=[['Awaiting reply',kes(sm(sent,x=>x.total))],['Outstanding',kes(sm(I,x=>x.balance))],['Overdue',O.length+(O.length?' · '+kes(sm(O,x=>x.balance)):'')],['Collected',kes(sm(I,x=>x.deposit))]].map(a=>`<div>${a[0]}<b>${a[1]}</b></div>`).join('');
 $('ex').onclick=()=>{const o={};for(const k in KEYS)o[k]=rd(KEYS[k]);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='myrmex-hub-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click()};
@@ -60,6 +64,25 @@ function sync(){var A=window.MyrmexAccount;if(!A||!A.signedIn())return;var a=A.n
  else if(!a&&l)A.set(l)}
 addEventListener('myrmex-user',sync);
 paint();sync();
+})();
+</script>
+<script>
+(function(){
+var t=document.getElementById('synt'),b=document.getElementById('synb');
+function ago(iso){var m=Math.round((Date.now()-new Date(iso))/6e4);if(m<1)return'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<48)return h+(h===1?' hour':' hours')+' ago';return Math.round(h/24)+' days ago'}
+function paint(){var S=window.MyrmexSync;if(!S){t.textContent='Sync is not available on this page.';return}
+ var last=S.last(),p=S.pending(),warn='#E8B04B',bad='#FF6568',ok='#388E3C',msg,col;
+ if(!S.active()){msg='Not signed in. Data is saved on this device only and is not backed up to the cloud.';col=warn;b.style.display='none'}
+ else{b.style.display='';
+  if(!navigator.onLine){msg='Offline. '+(p?p+' change'+(p===1?'':'s')+' waiting to sync.':'Changes will sync when you reconnect.');col=warn}
+  else if(p){msg=p+' change'+(p===1?'':'s')+' waiting to sync.'+(last?' Last synced '+ago(last)+'.':'');col=warn}
+  else if(!last){msg='No successful sync recorded on this device yet.';col=warn}
+  else if(Date.now()-new Date(last)>864e5){msg='Last synced '+ago(last)+'. Check your connection or sign in again.';col=bad}
+  else{msg='Synced '+ago(last)+'.';col=ok}}
+ t.textContent=msg;t.style.color=col}
+b.onclick=function(){var S=window.MyrmexSync;if(!S)return;b.disabled=true;Promise.resolve(S.now()).then(function(){setTimeout(function(){b.disabled=false;paint()},600)},function(){b.disabled=false;paint()})};
+['myrmex-sync','myrmex-user','online','offline','focus'].forEach(function(e){addEventListener(e,paint)});
+setInterval(paint,30000);paint();
 })();
 </script>
 </body></html>

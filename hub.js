@@ -7,25 +7,29 @@ var LQH='--text:#1B1F1D;--text-secondary:#4B5A50;--text-muted:#6B7A70;--border:#
 var LR='--ink:#1b1f1d;--mu:#5b6b60;--bg:#f4f7f5;--cd:#fff;';
 var DR=':root[data-theme=dark]{--ink:#eef1ef;--mu:#a9b6ae;--bd:#2c3b31;--bg:#121712;--cd:#182019}';
 var st=document.createElement('style');
-st.textContent=':root[data-theme=light]{'+LQH+LR+'}@media(prefers-color-scheme:light){:root:not([data-theme]){'+LQH+'}}'+DR+'@media print{#hubDock,#hubBan,#hubModal{display:none!important}}body{padding-bottom:64px}';
+st.textContent=':root[data-theme=light]{'+LQH+LR+'}@media(prefers-color-scheme:light){:root:not([data-theme]){'+LQH+'}}'+DR+'@media print{#hubDock,#hubBan,#hubModal{display:none!important}}body{padding-bottom:64px}@media(max-width:520px){#hubDock{flex-direction:column!important;align-items:flex-start!important;gap:6px!important}body{padding-bottom:104px}}';
 document.head.appendChild(st);
 function eff(){var t=localStorage.getItem(TK);return t==='light'||t==='dark'?t:(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark')}
 function applyTheme(){if(NT)return;var t=localStorage.getItem(TK);
  if(t==='light'||t==='dark')root.setAttribute('data-theme',t);else root.removeAttribute('data-theme');
- document.querySelectorAll('img.page-logo,img.logo').forEach(function(i){if(!i.dataset.o)i.dataset.o=i.src;i.src=eff()==='light'?LIGHT_LOGO:i.dataset.o});
- var b=document.getElementById('hubTheme');if(b)b.textContent='◐ '+(t==='light'?'Light':t==='dark'?'Dark':'Auto')}
+ document.querySelectorAll('img.page-logo,img.logo').forEach(function(i){if(!i.dataset.o){i.dataset.o=i.src;i.dataset.h=parseFloat(getComputedStyle(i).height)||30}var L=eff()==='light',H=+i.dataset.h;i.src=L?LIGHT_LOGO:i.dataset.o;/* dark wordmark is drawn to the same visible width as the light logo (3.719 x its height) */i.style.cssText=L?'':'height:'+H+'px;width:'+(H*3.719).toFixed(1)+'px;object-fit:contain;object-position:left top'});
+ var b=document.getElementById('hubTheme');if(b)b.textContent='';b.insertAdjacentHTML('afterbegin','<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-3px"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg>');b.appendChild(document.createTextNode(' '+(t==='light'?'Light':t==='dark'?'Dark':'Auto')))}
 applyTheme();
 
 /* ---------- sync ---------- */
 var SB_URL='https://wwlafidmnhlvvvmsqspt.supabase.co',SB_KEY='sb_publishable_53b4jHTkRnkHBv2nxyCIQw_pflj9fep';
-var KINDS={myrmex_standalone_quotes:'quote',myrmex_invoices:'invoice',myrmexReports_v2:'report',myrmexChecklistDrafts_v1:'checklist'};
-var KEYOF={quote:'myrmex_standalone_quotes',invoice:'myrmex_invoices',report:'myrmexReports_v2',checklist:'myrmexChecklistDrafts_v1'};
+var KINDS={myrmex_standalone_quotes:'quote',myrmex_invoices:'invoice',myrmexReports_v2:'report',myrmexChecklistDrafts_v1:'checklist',myrmex_clients_v1:'client',myrmex_warranties:'warranty'};
+var KEYOF={quote:'myrmex_standalone_quotes',invoice:'myrmex_invoices',report:'myrmexReports_v2',checklist:'myrmexChecklistDrafts_v1',client:'myrmex_clients_v1',warranty:'myrmex_warranties'};
 var _set=Storage.prototype.setItem,applying=false,sb=null,user=null,busy=false,started=null,pt=null,ft=null,chan=null;
+function fireUser(){try{window.dispatchEvent(new Event('myrmex-user'))}catch(e){}}
+function uName(){var m=user&&user.user_metadata||{};return String(m.display_name||m.name||m.full_name||'').trim()}
+window.MyrmexAccount={signedIn:function(){return !!user},name:uName,set:function(n){if(!sb||!user)return Promise.resolve(false);return sb.auth.updateUser({data:{display_name:String(n||'').trim()}}).then(function(r){if(r&&r.data&&r.data.user)user=r.data.user;return !(r&&r.error)}).catch(function(){return false})}};
 function rd(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function wr(k,v){_set.call(localStorage,k,JSON.stringify(v))}
 function canon(o){return JSON.stringify(o,function(k,v){if(v&&typeof v==='object'&&!Array.isArray(v)){var s={};Object.keys(v).sort().forEach(function(x){s[x]=v[x]});return s}return v})}
 var meta=rd('myrmex_sync_meta',{}),dirty=rd('myrmex_sync_dirty',{});
 function saveMeta(){wr('myrmex_sync_meta',meta)}function saveDirty(){wr('myrmex_sync_dirty',dirty)}
+function markSynced(){try{localStorage.setItem('myrmex_last_sync',new Date().toISOString())}catch(e){}try{dispatchEvent(new Event('myrmex-sync'))}catch(e){}}
 function map(raw){var m={};try{(JSON.parse(raw)||[]).forEach(function(d){if(d&&d.id!=null)m[String(d.id)]=canon(d)})}catch(e){}return m}
 Storage.prototype.setItem=function(k,v){
  if(this===localStorage&&KINDS[k]&&!applying){try{var o=map(this.getItem(k)),n=map(v),kind=KINDS[k],id;
@@ -34,7 +38,7 @@ Storage.prototype.setItem=function(k,v){
   saveDirty();schedule()}catch(e){}}
  return _set.apply(this,arguments)};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
-function chip(t,title){var c=document.getElementById('hubSync');if(c){c.textContent='☁ '+t;c.title=title||''}}
+function chip(t,title){if(t==='Synced')markSynced();else{try{dispatchEvent(new Event('myrmex-sync'))}catch(e){}}var c=document.getElementById('hubSync');if(c){c.textContent='';c.insertAdjacentHTML('afterbegin','<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-3px"><path d="M7 18a4 4 0 01-.5-8 5.5 5.5 0 0110.6 1.3A3.4 3.4 0 0117 18z"/></svg>');c.appendChild(document.createTextNode(' '+t));c.title=title||''}}
 function schedule(){clearTimeout(ft);ft=setTimeout(function(){flush()},900)}
 async function flush(){
  if(!sb||!user||busy)return;
@@ -86,6 +90,7 @@ async function start(){if(started===user.id)return;started=user.id;
   if(c){if(performance.now()<12000){location.reload();return}banner()}
   chip('Synced');listen()}catch(e){chip('Sync error','Tap for details: '+(e.message||e))}}
 addEventListener('online',refresh);addEventListener('focus',refresh);
+window.MyrmexSync={last:function(){try{return localStorage.getItem('myrmex_last_sync')||''}catch(e){return''}},pending:function(){return Object.keys(dirty).length},active:function(){return !!(sb&&user)},now:function(){return refresh()}};
 
 /* ---------- UI ---------- */
 var IN='width:100%;padding:9px 10px;margin-bottom:8px;border-radius:7px;border:1px solid #323A2E;background:#1C231C;color:#EEF1EC;font-size:14px;box-sizing:border-box';
@@ -106,8 +111,8 @@ function panel(){var m=modal('<b style="font-size:16px">Cloud sync</b><p style="
  m.querySelector('#hOut').onclick=async function(){await sb.auth.signOut();try{sb.removeAllChannels()}catch(e){}chan=null;user=null;started=null;chip('Sign in to sync');closeM()}}
 function init(){
  var CH='padding:7px 12px;border-radius:20px;border:1px solid #6b7a70;background:rgba(20,28,20,.92);color:#EEF1EC;font:600 12px -apple-system,Segoe UI,sans-serif;cursor:pointer';
- var d=document.createElement('div');d.id='hubDock';d.style.cssText='position:fixed;right:12px;bottom:12px;display:flex;gap:8px;z-index:50';
- d.innerHTML='<button id="hubTheme" style="'+CH+'"></button><button id="hubSync" style="'+CH+'">☁ …</button>';document.body.appendChild(d);
+ var d=document.createElement('div');d.id='hubDock';d.style.cssText='position:fixed;left:12px;bottom:12px;display:flex;gap:8px;z-index:50';
+ d.innerHTML='<button id="hubTheme" style="'+CH+'"></button><button id="hubSync" style="'+CH+'"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-3px"><path d="M7 18a4 4 0 01-.5-8 5.5 5.5 0 0110.6 1.3A3.4 3.4 0 0117 18z"/></svg> …</button>';document.body.appendChild(d);
  if(NT)document.getElementById('hubTheme').style.display='none';
  document.getElementById('hubTheme').onclick=function(){var t=localStorage.getItem(TK);var n=t==='light'?'dark':t==='dark'?'auto':'light';
   if(n==='auto')localStorage.removeItem(TK);else localStorage.setItem(TK,n);applyTheme()};
@@ -115,90 +120,8 @@ function init(){
  document.getElementById('hubSync').onclick=function(){if(!sb)alert('Sync needs an internet connection. It will start automatically when you are online.');else if(user)panel();else login()};
  if(!window.supabase){chip('Offline mode');return}
  sb=window.supabase.createClient(SB_URL,SB_KEY);
- sb.auth.onAuthStateChange(function(ev,s){user=s&&s.user||null;if(user){closeM();setTimeout(start,0)}else chip('Sign in to sync')});
+ sb.auth.onAuthStateChange(function(ev,s){user=s&&s.user||null;fireUser();if(user){closeM();setTimeout(start,0)}else chip('Sign in to sync')});
  sb.auth.getSession().then(function(r){var s=r.data&&r.data.session;
-  if(s){user=s.user;start()}else{chip('Sign in to sync');if(!sessionStorage.getItem('hubAsked')){sessionStorage.setItem('hubAsked','1');login()}}})}
+  if(s){user=s.user;fireUser();start()}else{chip('Sign in to sync');if(!sessionStorage.getItem('hubAsked')){sessionStorage.setItem('hubAsked','1');login()}}})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-})();
-
-/* ---------- Auto-invoicing: accepted quotes / accepted reports -> invoices (materials only if chosen) ---------- */
-(function(){
-'use strict';
-var KEY='myrmex_invoices';
-var DEF_WARR="12 months on workmanship; equipment per manufacturer's warranty.";
-var DEF_TNC=['1. All amounts are in Kenya Shillings (KES).','2. Payment is due by the due date shown on this invoice.','3. Please quote the invoice number as your payment reference.','4. Warranty applies as stated on this invoice.'].join('\n');
-var DIV={'Power & Electrical':'Power Solutions','Security & CCTV':'Security Solutions','Networking & Connectivity':'Networking Solutions'};
-function num(v){var n=parseFloat(v);return isNaN(n)?0:n}
-function read(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
-function nextNum(list){var m=parseInt(localStorage.getItem('myrmex_invoice_hwm'))||0;list.forEach(function(i){var x=/INV-(\d+)/.exec(i.num||'');if(x)m=Math.max(m,parseInt(x[1],10))});return 'INV-'+String(m+1).padStart(3,'0')}
-function rt(r){return num(r.qty)*(r.dur==null?1:num(r.dur))*num(r.unit)}
-function today(){return new Date().toISOString().slice(0,10)}
-function clean(rows){return (rows||[]).map(function(r){var o={desc:r.desc||'',qty:num(r.qty),unit:num(r.unit)};if(r.dur!=null)o.dur=num(r.dur);return o}).filter(function(r){return rt(r)>0})}
-
-function build(b){
-  var secs=['items','labor','transport','other'],secT={},sub=0;
-  secs.forEach(function(k){b[k]=clean(b[k]);secT[k]=b[k].reduce(function(a,r){return a+rt(r)},0);sub+=secT[k]});
-  if(sub<=0)return null;
-  var dv=Math.max(0,num(b.discVal)),discType=b.discType==='KES'?'KES':'%';
-  var discountAmt=Math.min(sub,discType==='KES'?dv:sub*Math.min(dv,100)/100);
-  var discountPct=sub?Math.round(discountAmt/sub*1000)/10:0;
-  var contPct=Math.max(0,num(b.contPct)),contAmt=(sub-discountAmt)*contPct/100;
-  var taxable=sub-discountAmt+contAmt,incVat=!!b.incVat,vatRate=b.vatRate!=null?num(b.vatRate):16;
-  var vat=incVat?taxable*vatRate/100:0,total=taxable+vat;
-  return {
-    date:today(),client:b.client||'',pin:b.pin||'',phone:b.phone||'',email:b.email||'',location:b.location||'',
-    division:b.division||'Power Solutions',subject:b.subject||'',notes:b.notes||'',
-    exclusions:b.exclusions||'',timeline:b.timeline||'',warranty:b.warranty||DEF_WARR,tnc:DEF_TNC,
-    validity:14,status:'Unpaid',terms:'Net 14',
-    incVat:incVat,vatRate:vatRate,discType:discType,discVal:dv,contPct:contPct,contAmt:Math.round(contAmt),
-    discountPct:discountPct,discountAmt:Math.round(discountAmt),
-    depositPct:0,deposit:0,balance:Math.round(total),
-    items:b.items,labor:b.labor,transport:b.transport,other:b.other,
-    secT:secT,subtotal:sub,vat:Math.round(vat),total:Math.round(total),
-    preparedBy:b.preparedBy||'David B. Wanyonyi',source:b.source
-  };
-}
-
-function fromQuote(q){
-  return build({client:q.client,pin:q.pin,phone:q.phone,email:q.email,location:q.location,division:q.division,
-    subject:q.subject,notes:(q.notes?q.notes+'\n':'')+'Quotation ref: '+q.num,exclusions:q.exclusions,timeline:q.timeline,
-    warranty:q.warranty,incVat:q.incVat,vatRate:q.vatRate,discType:q.discType,
-    discVal:q.discVal!=null?q.discVal:q.discountPct,contPct:0,
-    items:q.invMaterials?q.items:[],labor:q.labor,transport:q.transport,other:q.other,preparedBy:q.preparedBy,
-    source:{type:'quote',id:q.id,ref:q.num}});
-}
-
-function fromReport(r){
-  var b={client:r.client,phone:r.phone,location:[r.site,r.loc].filter(Boolean).join(', '),
-    division:DIV[r.category]||'Power Solutions',items:[],labor:[],transport:[],other:[],
-    source:{type:'report',id:r.id,ref:r.ref}};
-  if(r.type==='MS'){
-    b.subject=r.sub||'Maintenance & service';
-    b.notes=(r.work?r.work+'\n':'')+'Report ref: '+r.ref;
-    if(r.invmat==='Included')b.items=(r.mat||[]).map(function(x){return{desc:x[0],qty:x[1],unit:x[2]}});
-    b.labor=(r.lab||[]).map(function(x){return{desc:x[0],qty:1,dur:1,unit:x[1]}});
-    b.transport=(r.trn||[]).map(function(x){return{desc:x[0],qty:1,unit:x[1]}});
-    b.incVat=!!r.vat;b.vatRate=16;
-  }else if(r.type==='SI'){
-    b.subject='Site survey'+(r.purpose?' — '+r.purpose:'');
-    b.notes='Report ref: '+r.ref;
-    b.other=(r.rec||[]).map(function(x){return{desc:(x[0]||'')+(x[1]?' ('+x[1]+' priority)':''),qty:1,unit:x[2]}});
-  }else return null;
-  return build(b);
-}
-
-function create(type,src){
-  var list=read();
-  var ex=list.filter(function(i){
-    return (i.source&&i.source.type===type&&String(i.source.id)===String(src.id))||
-      (type==='quote'&&(i.notes||'').indexOf('Quotation ref: '+src.num)>-1)})[0];
-  if(ex)return{invoice:ex,created:false};
-  var inv=type==='quote'?fromQuote(src):fromReport(src);
-  if(!inv)return{invoice:null,created:false,reason:'there is nothing to invoice (materials are left out unless you choose to include them)'};
-  inv.id=Date.now();inv.num=nextNum(list);list.push(inv);try{localStorage.setItem('myrmex_invoice_hwm',String(parseInt(inv.num.slice(4),10)))}catch(e){}
-  try{localStorage.setItem(KEY,JSON.stringify(list))}catch(e){return{invoice:null,created:false,reason:'storage is full on this device'}}
-  return{invoice:inv,created:true};
-}
-
-window.MyrmexInvoicing={create:create,fromQuote:fromQuote,fromReport:fromReport};
 })();
