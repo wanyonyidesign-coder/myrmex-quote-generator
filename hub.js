@@ -13,7 +13,7 @@ function eff(){var t=localStorage.getItem(TK);return t==='light'||t==='dark'?t:(
 function applyTheme(){if(NT)return;var t=localStorage.getItem(TK);
  if(t==='light'||t==='dark')root.setAttribute('data-theme',t);else root.removeAttribute('data-theme');
  document.querySelectorAll('img.page-logo,img.logo').forEach(function(i){if(!i.dataset.o){i.dataset.o=i.src;i.dataset.h=parseFloat(getComputedStyle(i).height)||30}var L=eff()==='light',H=+i.dataset.h;i.src=L?LIGHT_LOGO:i.dataset.o;/* dark wordmark is drawn to the same visible width as the light logo (3.719 x its height) */i.style.cssText=L?'':'height:'+H+'px;width:'+(H*3.719).toFixed(1)+'px;object-fit:contain;object-position:left top'});
- var b=document.getElementById('hubTheme');if(b)b.textContent='';b.insertAdjacentHTML('afterbegin','<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-3px"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg>');b.appendChild(document.createTextNode(' '+(t==='light'?'Light':t==='dark'?'Dark':'Auto')))}
+ var b=document.getElementById('hubTheme');if(b){b.textContent='';b.insertAdjacentHTML('afterbegin','<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-3px"><circle cx="12" cy="12" r="8"/><path d="M12 4v16"/></svg>');b.appendChild(document.createTextNode(' '+(t==='light'?'Light':t==='dark'?'Dark':'Auto')))}}
 applyTheme();
 
 /* ---------- sync ---------- */
