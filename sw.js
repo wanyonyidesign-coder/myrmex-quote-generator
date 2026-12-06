@@ -1,4 +1,4 @@
-const CACHE_NAME = 'myrmex-app-v12';
+const CACHE_NAME = 'myrmex-app-v13';
 const ASSETS = [
   './index.html',
   './home.html',
@@ -9,6 +9,9 @@ const ASSETS = [
   './reports.html',
   './hub.js',
   './clientpick.js',
+  './pdfsave.js',
+  './vendor-html2canvas.js',
+  './vendor-jspdf.js',
   './checklist.html',
   './warranties.html',
   './manifest.json',
