@@ -80,9 +80,12 @@ async function pull(){var since=meta.lastPull||'1970-01-01T00:00:00Z',changed=0;
 function banner(){if(document.getElementById('hubBan'))return;var d=document.createElement('div');d.id='hubBan';
  d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:60;background:#388E3C;color:#fff;font:600 13px -apple-system,Segoe UI,sans-serif;padding:10px 14px;text-align:center';
  d.innerHTML='Updated from another device. <a href="" style="color:#fff;text-decoration:underline">Refresh</a>';document.body.appendChild(d)}
+function idle(){var a=document.activeElement;
+ return !(a&&(/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)||a.isContentEditable))&&!document.getElementById('hubModal')&&!document.getElementById('pdfModal')}
+function updated(){if(idle())location.reload();else banner()}
 async function refresh(){if(!sb||!user||!wid||busy)return;
- try{await flush();var c=await pull();c+=await reconcile();if(c)banner();chip('Synced')}catch(e){chip('Sync error','Tap for details: '+(e.message||e))}}
-function listen(){if(chan)return;try{chan=sb.channel('hub-docs').on('postgres_changes',{event:'*',schema:'public',table:'hub_docs'},function(){clearTimeout(pt);pt=setTimeout(refresh,600)}).subscribe()}catch(e){}}
+ try{await flush();var c=await pull();c+=await reconcile();if(c)updated();chip('Synced')}catch(e){chip('Sync error','Tap for details: '+(e.message||e))}}
+function listen(){if(chan)return;try{chan=sb.channel('hub-docs').on('postgres_changes',{event:'*',schema:'public',table:'hub_docs'},function(){clearTimeout(pt);pt=setTimeout(refresh,600)}).on('broadcast',{event:'poke'},function(){clearTimeout(pt);pt=setTimeout(refresh,300)}).subscribe()}catch(e){}}
 async function start(){if(started===user.id)return;started=user.id;
  if(meta.uid&&meta.uid!==user.id)wipeLocal();
  if(meta.uid!==user.id){meta={uid:user.id,init:0};saveMeta()}
@@ -118,7 +121,7 @@ window.MyrmexTeam={role:function(){return role},
    if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length<1000)break;from+=1000}
   return out},
  setHidden:async function(kind,docId,flag){if(!sb||!wid||role!=='owner')throw new Error('Owner sign-in required');
-  var r=await sb.from('hub_docs').update({hidden:!!flag}).eq('user_id',wid).eq('kind',kind).eq('doc_id',docId);if(r.error)throw r.error;return true}};
+  var r=await sb.from('hub_docs').update({hidden:!!flag}).eq('user_id',wid).eq('kind',kind).eq('doc_id',docId);if(r.error)throw r.error;try{if(chan)chan.send({type:'broadcast',event:'poke',payload:{}})}catch(e){}return true}};
 window.MyrmexSync={last:function(){try{return localStorage.getItem('myrmex_last_sync')||''}catch(e){return''}},pending:function(){return Object.keys(dirty).length},active:function(){return !!(sb&&user&&wid)},now:function(){return refresh()}};
 
 /* Remove everything the app stored on this device (documents, clients, drafts, business info, sync state, saved name).
