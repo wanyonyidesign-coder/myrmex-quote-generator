@@ -84,6 +84,7 @@ async function refresh(){if(!sb||!user||!wid||busy)return;
  try{await flush();var c=await pull();c+=await reconcile();if(c)banner();chip('Synced')}catch(e){chip('Sync error','Tap for details: '+(e.message||e))}}
 function listen(){if(chan)return;try{chan=sb.channel('hub-docs').on('postgres_changes',{event:'*',schema:'public',table:'hub_docs'},function(){clearTimeout(pt);pt=setTimeout(refresh,600)}).subscribe()}catch(e){}}
 async function start(){if(started===user.id)return;started=user.id;
+ if(meta.uid&&meta.uid!==user.id)wipeLocal();
  if(meta.uid!==user.id){meta={uid:user.id,init:0};saveMeta()}
  if(!meta.init){Object.keys(KINDS).forEach(function(k){rd(k,[]).forEach(function(d){if(d&&d.id!=null)dirty[KINDS[k]+':'+d.id]='u'})});saveDirty();meta.init=1;saveMeta()}
  try{chip('Syncing…');
@@ -91,8 +92,9 @@ async function start(){if(started===user.id)return;started=user.id;
   if(mr.error)throw mr.error;
   if(!mr.data){wid=null;role=null;started=null;chip('No access','This account has not been added to the Myrmex team. Ask the owner.');fireUser();return}
   wid=mr.data.workspace_id;role=mr.data.role;fireUser();
+  var fresh=!meta.lastPull;
   await flush();var c=await pull();c+=await reconcile();
-  if(c){if(performance.now()<12000){location.reload();return}banner()}
+  if(c){if(fresh||performance.now()<12000){location.reload();return}banner()}
   chip('Synced');listen()}catch(e){chip('Sync error','Tap for details: '+(e.message||e))}}
 addEventListener('online',refresh);addEventListener('focus',refresh);
 /* Non-owners: drop local copies of documents the owner has hidden or that they can no longer see. */
@@ -119,6 +121,13 @@ window.MyrmexTeam={role:function(){return role},
   var r=await sb.from('hub_docs').update({hidden:!!flag}).eq('user_id',wid).eq('kind',kind).eq('doc_id',docId);if(r.error)throw r.error;return true}};
 window.MyrmexSync={last:function(){try{return localStorage.getItem('myrmex_last_sync')||''}catch(e){return''}},pending:function(){return Object.keys(dirty).length},active:function(){return !!(sb&&user&&wid)},now:function(){return refresh()}};
 
+/* Remove everything the app stored on this device (documents, clients, drafts, business info, sync state, saved name).
+   Theme and menu preferences are kept. Used on sign-out and when a different person signs in on the same device. */
+var KEEP={myrmex_theme:1,'myrmex-theme':1,myrmex_nav_open:1};
+function wipeLocal(){applying=true;
+ try{Object.keys(localStorage).filter(function(k){return /^myrmex/i.test(k)&&!KEEP[k]}).forEach(function(k){localStorage.removeItem(k)})}catch(e){}
+ finally{applying=false}
+ dirty={};meta={}}
 /* ---------- UI ---------- */
 var IN='width:100%;padding:9px 10px;margin-bottom:8px;border-radius:7px;border:1px solid #323A2E;background:#1C231C;color:#EEF1EC;font-size:14px;box-sizing:border-box';
 var BT='padding:9px 16px;border-radius:8px;border:0;background:#388E3C;color:#fff;font-weight:600;cursor:pointer';
@@ -135,7 +144,12 @@ function login(){var m=modal('<b style="font-size:16px">Sign in to sync</b><p st
 function panel(){var m=modal('<b style="font-size:16px">Cloud sync</b><p style="font-size:12.5px;color:#A9B2A6;margin:6px 0 12px">Signed in as '+esc(user.email||'')+(role?' ('+esc(role)+')':'')+'</p><button id="hSy" style="'+BT+'">Sync now</button> <button id="hOut" style="'+BT2+'">Sign out</button> <button id="hX" style="'+BT2+'">Close</button>');
  m.querySelector('#hX').onclick=closeM;
  m.querySelector('#hSy').onclick=function(){closeM();refresh()};
- m.querySelector('#hOut').onclick=async function(){await sb.auth.signOut();try{sb.removeAllChannels()}catch(e){}chan=null;user=null;wid=null;role=null;started=null;chip('Sign in to sync');closeM()}}
+ m.querySelector('#hOut').onclick=async function(){var b=this;b.disabled=true;
+  try{await flush()}catch(e){}
+  var n=Object.keys(dirty).length;
+  if(n&&!confirm(n+' change'+(n===1?' has':'s have')+' not synced yet and will be lost if you sign out now. Sign out anyway?')){b.disabled=false;return}
+  try{await sb.auth.signOut()}catch(e){}try{sb.removeAllChannels()}catch(e){}
+  chan=null;user=null;wid=null;role=null;started=null;wipeLocal();try{sessionStorage.removeItem('hubAsked')}catch(e){}location.reload()}}
 function init(){
  var CH='padding:7px 12px;border-radius:20px;border:1px solid #6b7a70;background:rgba(20,28,20,.92);color:#EEF1EC;font:600 12px -apple-system,Segoe UI,sans-serif;cursor:pointer';
  var d=document.createElement('div');d.id='hubDock';d.style.cssText='position:fixed;left:12px;bottom:12px;display:flex;gap:8px;z-index:50';
