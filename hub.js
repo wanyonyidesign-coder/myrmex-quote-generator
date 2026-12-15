@@ -163,6 +163,8 @@ function init(){
  sb=window.supabase.createClient(SB_URL,SB_KEY);
  sb.auth.onAuthStateChange(function(ev,s){user=s&&s.user||null;fireUser();if(user){closeM();setTimeout(start,0)}else chip('Sign in to sync')});
  sb.auth.getSession().then(function(r){var s=r.data&&r.data.session;
-  if(s){user=s.user;fireUser();start()}else{chip('Sign in to sync');if(!sessionStorage.getItem('hubAsked')){sessionStorage.setItem('hubAsked','1');login()}}})}
+  if(s){user=s.user;fireUser();start()}else{/* This device was signed in before but has no session now: clear it, unless unsynced work would be lost. */
+   if(meta.uid){if(!Object.keys(dirty).length){wipeLocal();location.reload();return}}
+   chip('Sign in to sync');if(!sessionStorage.getItem('hubAsked')){sessionStorage.setItem('hubAsked','1');login()}}})}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
