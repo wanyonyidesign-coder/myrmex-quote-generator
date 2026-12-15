@@ -1,0 +1,46 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Myrmex Team access</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script><script src="hub.js"></script><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png" type="image/png"><meta name="theme-color" content="#0A0D0A">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--mid:#388E3C;--text:#EEF1EC;--sec:#A9B2A6;--mut:#71796E;--bd:#232922;--bds:#323A2E;--surf:#0A0D0A;--panel:#0E120D;--field:#1C231C}
+body{background:var(--surf);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:max(20px,env(safe-area-inset-top)) 18px 90px;min-height:100vh}
+.wrap{max-width:900px;margin:0 auto}h1{font-size:22px;margin-bottom:4px}.sub{color:var(--mut);font-size:13px;margin-bottom:16px;line-height:1.45}
+input{width:100%;background:var(--field);color:var(--text);border:1px solid var(--bds);border-radius:8px;padding:10px 12px;font:inherit;font-size:14px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+button{background:var(--field);color:var(--text);border:1px solid var(--bds);border-radius:8px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--mid)}button.on{border-color:var(--mid);color:var(--mid)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--bd);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.row.h{opacity:.75}.row b{font-size:14.5px;display:block}.meta{font-size:12px;color:var(--sec);margin-top:3px;word-break:break-word}
+.tag{font-size:11px;color:#E8B04B;font-weight:700;margin-left:6px}
+.msg{color:var(--mut);font-size:13px;padding:22px 0;text-align:center}
+a.back{color:var(--mid);text-decoration:none;font-size:13px;font-weight:600;display:inline-block;margin-bottom:12px}
+</style></head><body><div class="wrap">
+<a class="back" href="home.html">← Home</a>
+<h1>Team access</h1>
+<div class="sub">Hidden documents disappear from your assistant's and technician's accounts. You still see everything. Their devices drop hidden documents the next time they open or refresh the app, so it may not be instant.</div>
+<input id="q" placeholder="Search by client or number">
+<div class="tabs" id="tabs"></div>
+<div id="list"><div class="msg">Loading…</div></div></div>
+<script>
+var KL={quote:'Quote',invoice:'Invoice',report:'Report',checklist:'Checklist',client:'Client',warranty:'Warranty'},KP={quote:'Quotes',invoice:'Invoices',report:'Reports',checklist:'Checklists',client:'Clients',warranty:'Warranties'},kind='all',docs=[],busy=false;
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function kes(n){return 'KES '+Math.round(n||0).toLocaleString('en-KE')}
+function label(x){var d=x.data||{};var who=d.client||d.clientName||'';return{t:(d.num||d.ref||d.title||d.name||who||d.date||'Untitled'),c:(who&&who!==(d.num||d.ref||d.title||d.name||who)?who:(d.num||d.ref||d.title||d.name?who:'')),m:[d.date,d.total!=null&&x.kind!=='checklist'?kes(d.total):''].filter(Boolean).join(' · ')}}
+function paint(){var q=($('q').value||'').trim().toLowerCase(),T=window.MyrmexTeam;
+ if(!T||T.role()!=='owner'){$('list').innerHTML='<div class="msg">Sign in as the owner to manage team access.</div>';$('tabs').innerHTML='';return}
+ var kinds=['all'].concat(Object.keys(KL));
+ $('tabs').innerHTML=kinds.map(function(k){var n=k==='all'?docs.length:docs.filter(function(x){return x.kind===k}).length;return '<button data-k="'+k+'" class="'+(k===kind?'on':'')+'">'+(k==='all'?'All':KP[k])+' ('+n+')</button>'}).join('');
+ var rows=docs.filter(function(x){if(kind!=='all'&&x.kind!==kind)return false;var l=label(x);return !q||(l.t+' '+l.c+' '+x.kind).toLowerCase().indexOf(q)>=0});
+ $('list').innerHTML=rows.length?rows.map(function(x){var l=label(x);
+  return '<div class="row'+(x.hidden?' h':'')+'"><div><b>'+esc(KL[x.kind]||x.kind)+' · '+esc(l.t)+(x.hidden?'<span class="tag">HIDDEN</span>':'')+'</b><div class="meta">'+esc([l.c,l.m].filter(Boolean).join(' · '))+'</div></div><button data-h="'+(x.hidden?'0':'1')+'" data-kind="'+esc(x.kind)+'" data-id="'+esc(x.doc_id)+'">'+(x.hidden?'Show to team':'Hide from team')+'</button></div>'}).join(''):'<div class="msg">No documents here.</div>'}
+async function load(){var T=window.MyrmexTeam;if(!T||T.role()!=='owner'){paint();return}
+ try{docs=await T.list();paint()}catch(e){$('list').innerHTML='<div class="msg">Could not load: '+esc(e.message||e)+'</div>'}}
+document.addEventListener('click',async function(e){var t=e.target.closest('button');if(!t)return;
+ if(t.dataset.k){kind=t.dataset.k;paint();return}
+ if(t.dataset.id&&!busy){busy=true;t.disabled=true;
+  try{await window.MyrmexTeam.setHidden(t.dataset.kind,t.dataset.id,t.dataset.h==='1');await load()}catch(x){alert('Could not update: '+(x.message||x))}
+  busy=false}});
+$('q').oninput=paint;
+addEventListener('myrmex-user',load);addEventListener('focus',load);load();
+</script></body></html>

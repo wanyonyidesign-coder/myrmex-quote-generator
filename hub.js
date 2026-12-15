@@ -20,10 +20,10 @@ applyTheme();
 var SB_URL='https://wwlafidmnhlvvvmsqspt.supabase.co',SB_KEY='sb_publishable_53b4jHTkRnkHBv2nxyCIQw_pflj9fep';
 var KINDS={myrmex_standalone_quotes:'quote',myrmex_invoices:'invoice',myrmexReports_v2:'report',myrmexChecklistDrafts_v1:'checklist',myrmex_clients_v1:'client',myrmex_warranties:'warranty'};
 var KEYOF={quote:'myrmex_standalone_quotes',invoice:'myrmex_invoices',report:'myrmexReports_v2',checklist:'myrmexChecklistDrafts_v1',client:'myrmex_clients_v1',warranty:'myrmex_warranties'};
-var _set=Storage.prototype.setItem,applying=false,sb=null,user=null,busy=false,started=null,pt=null,ft=null,chan=null;
+var _set=Storage.prototype.setItem,applying=false,sb=null,user=null,busy=false,started=null,pt=null,ft=null,chan=null,wid=null,role=null;
 function fireUser(){try{window.dispatchEvent(new Event('myrmex-user'))}catch(e){}}
 function uName(){var m=user&&user.user_metadata||{};return String(m.display_name||m.name||m.full_name||'').trim()}
-window.MyrmexAccount={signedIn:function(){return !!user},name:uName,set:function(n){if(!sb||!user)return Promise.resolve(false);return sb.auth.updateUser({data:{display_name:String(n||'').trim()}}).then(function(r){if(r&&r.data&&r.data.user)user=r.data.user;return !(r&&r.error)}).catch(function(){return false})}};
+window.MyrmexAccount={signedIn:function(){return !!user},role:function(){return role},name:uName,set:function(n){if(!sb||!user)return Promise.resolve(false);return sb.auth.updateUser({data:{display_name:String(n||'').trim()}}).then(function(r){if(r&&r.data&&r.data.user)user=r.data.user;return !(r&&r.error)}).catch(function(){return false})}};
 function rd(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
 function wr(k,v){_set.call(localStorage,k,JSON.stringify(v))}
 function canon(o){return JSON.stringify(o,function(k,v){if(v&&typeof v==='object'&&!Array.isArray(v)){var s={};Object.keys(v).sort().forEach(function(x){s[x]=v[x]});return s}return v})}
@@ -41,7 +41,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function chip(t,title){if(t==='Synced')markSynced();else{try{dispatchEvent(new Event('myrmex-sync'))}catch(e){}}var c=document.getElementById('hubSync');if(c){c.textContent='';c.insertAdjacentHTML('afterbegin','<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none;vertical-align:-3px"><path d="M7 18a4 4 0 01-.5-8 5.5 5.5 0 0110.6 1.3A3.4 3.4 0 0117 18z"/></svg>');c.appendChild(document.createTextNode(' '+t));c.title=title||''}}
 function schedule(){clearTimeout(ft);ft=setTimeout(function(){flush()},900)}
 async function flush(){
- if(!sb||!user||busy)return;
+ if(!sb||!user||!wid||busy)return;
  if(!navigator.onLine){chip('Offline');return}
  busy=true;
  try{var keys=Object.keys(dirty);
@@ -49,9 +49,9 @@ async function flush(){
   chip('Syncing…');
   var rows=[];
   keys.forEach(function(key){var i=key.indexOf(':'),kind=key.slice(0,i),id=key.slice(i+1);
-   if(dirty[key]==='d')rows.push({user_id:user.id,kind:kind,doc_id:id,data:{},deleted:true});
+   if(dirty[key]==='d')rows.push({user_id:wid,kind:kind,doc_id:id,data:{},deleted:true});
    else{var doc=rd(KEYOF[kind],[]).find(function(x){return String(x.id)===id});
-    if(doc)rows.push({user_id:user.id,kind:kind,doc_id:id,data:doc,deleted:false});else delete dirty[key]}});
+    if(doc)rows.push({user_id:wid,kind:kind,doc_id:id,data:doc,deleted:false});else delete dirty[key]}});
   var chunk=[],size=0;
   var send=async function(){if(!chunk.length)return;
    var r=await sb.from('hub_docs').upsert(chunk,{onConflict:'user_id,kind,doc_id'});if(r.error)throw r.error;
@@ -80,17 +80,44 @@ async function pull(){var since=meta.lastPull||'1970-01-01T00:00:00Z',changed=0;
 function banner(){if(document.getElementById('hubBan'))return;var d=document.createElement('div');d.id='hubBan';
  d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:60;background:#388E3C;color:#fff;font:600 13px -apple-system,Segoe UI,sans-serif;padding:10px 14px;text-align:center';
  d.innerHTML='Updated from another device. <a href="" style="color:#fff;text-decoration:underline">Refresh</a>';document.body.appendChild(d)}
-async function refresh(){if(!sb||!user||busy)return;
- try{await flush();var c=await pull();if(c)banner();chip('Synced')}catch(e){chip('Sync error','Tap for details: '+(e.message||e))}}
+async function refresh(){if(!sb||!user||!wid||busy)return;
+ try{await flush();var c=await pull();c+=await reconcile();if(c)banner();chip('Synced')}catch(e){chip('Sync error','Tap for details: '+(e.message||e))}}
 function listen(){if(chan)return;try{chan=sb.channel('hub-docs').on('postgres_changes',{event:'*',schema:'public',table:'hub_docs'},function(){clearTimeout(pt);pt=setTimeout(refresh,600)}).subscribe()}catch(e){}}
 async function start(){if(started===user.id)return;started=user.id;
  if(meta.uid!==user.id){meta={uid:user.id,init:0};saveMeta()}
  if(!meta.init){Object.keys(KINDS).forEach(function(k){rd(k,[]).forEach(function(d){if(d&&d.id!=null)dirty[KINDS[k]+':'+d.id]='u'})});saveDirty();meta.init=1;saveMeta()}
- try{chip('Syncing…');await flush();var c=await pull();
+ try{chip('Syncing…');
+  var mr=await sb.from('members').select('workspace_id,role').eq('user_id',user.id).maybeSingle();
+  if(mr.error)throw mr.error;
+  if(!mr.data){wid=null;role=null;started=null;chip('No access','This account has not been added to the Myrmex team. Ask the owner.');fireUser();return}
+  wid=mr.data.workspace_id;role=mr.data.role;fireUser();
+  await flush();var c=await pull();c+=await reconcile();
   if(c){if(performance.now()<12000){location.reload();return}banner()}
   chip('Synced');listen()}catch(e){chip('Sync error','Tap for details: '+(e.message||e))}}
 addEventListener('online',refresh);addEventListener('focus',refresh);
-window.MyrmexSync={last:function(){try{return localStorage.getItem('myrmex_last_sync')||''}catch(e){return''}},pending:function(){return Object.keys(dirty).length},active:function(){return !!(sb&&user)},now:function(){return refresh()}};
+/* Non-owners: drop local copies of documents the owner has hidden or that they can no longer see. */
+async function reconcile(){
+ if(!sb||!user||!wid||role==='owner')return 0;
+ var ids={},got=0,from=0,rows;
+ for(;;){var r=await sb.from('hub_docs').select('kind,doc_id').eq('deleted',false).range(from,from+999);
+  if(r.error)return 0;rows=r.data||[];got+=rows.length;rows.forEach(function(x){ids[x.kind+':'+x.doc_id]=1});
+  if(rows.length<1000)break;from+=1000}
+ var removed=0;applying=true;
+ try{for(var kind in KEYOF){var key=KEYOF[kind],arr=rd(key,[]);if(!Array.isArray(arr)||!arr.length)continue;
+  if(!got)return 0; /* nothing visible at all: do not wipe local data on a suspicious empty answer */
+  var keep=arr.filter(function(x){return !x||x.id==null||ids[kind+':'+x.id]||dirty[kind+':'+x.id]});
+  if(keep.length!==arr.length){removed+=arr.length-keep.length;wr(key,keep)}}}
+ finally{applying=false}
+ return removed}
+/* Owner-only controls: list every document and hide or unhide it for the team. */
+window.MyrmexTeam={role:function(){return role},
+ list:async function(){if(!sb||!wid||role!=='owner')throw new Error('Owner sign-in required');
+  var out=[],from=0;for(;;){var r=await sb.from('hub_docs').select('kind,doc_id,data,hidden,updated_at').eq('user_id',wid).eq('deleted',false).order('updated_at',{ascending:false}).range(from,from+999);
+   if(r.error)throw r.error;out=out.concat(r.data||[]);if((r.data||[]).length<1000)break;from+=1000}
+  return out},
+ setHidden:async function(kind,docId,flag){if(!sb||!wid||role!=='owner')throw new Error('Owner sign-in required');
+  var r=await sb.from('hub_docs').update({hidden:!!flag}).eq('user_id',wid).eq('kind',kind).eq('doc_id',docId);if(r.error)throw r.error;return true}};
+window.MyrmexSync={last:function(){try{return localStorage.getItem('myrmex_last_sync')||''}catch(e){return''}},pending:function(){return Object.keys(dirty).length},active:function(){return !!(sb&&user&&wid)},now:function(){return refresh()}};
 
 /* ---------- UI ---------- */
 var IN='width:100%;padding:9px 10px;margin-bottom:8px;border-radius:7px;border:1px solid #323A2E;background:#1C231C;color:#EEF1EC;font-size:14px;box-sizing:border-box';
@@ -105,10 +132,10 @@ function login(){var m=modal('<b style="font-size:16px">Sign in to sync</b><p st
  m.querySelector('#hNo').onclick=closeM;
  m.querySelector('#hGo').onclick=async function(){var r=await sb.auth.signInWithPassword({email:m.querySelector('#hEm').value.trim(),password:m.querySelector('#hPw').value});
   if(r.error){m.querySelector('#hEr').textContent=r.error.message;return}closeM()}}
-function panel(){var m=modal('<b style="font-size:16px">Cloud sync</b><p style="font-size:12.5px;color:#A9B2A6;margin:6px 0 12px">Signed in as '+esc(user.email||'')+'</p><button id="hSy" style="'+BT+'">Sync now</button> <button id="hOut" style="'+BT2+'">Sign out</button> <button id="hX" style="'+BT2+'">Close</button>');
+function panel(){var m=modal('<b style="font-size:16px">Cloud sync</b><p style="font-size:12.5px;color:#A9B2A6;margin:6px 0 12px">Signed in as '+esc(user.email||'')+(role?' ('+esc(role)+')':'')+'</p><button id="hSy" style="'+BT+'">Sync now</button> <button id="hOut" style="'+BT2+'">Sign out</button> <button id="hX" style="'+BT2+'">Close</button>');
  m.querySelector('#hX').onclick=closeM;
  m.querySelector('#hSy').onclick=function(){closeM();refresh()};
- m.querySelector('#hOut').onclick=async function(){await sb.auth.signOut();try{sb.removeAllChannels()}catch(e){}chan=null;user=null;started=null;chip('Sign in to sync');closeM()}}
+ m.querySelector('#hOut').onclick=async function(){await sb.auth.signOut();try{sb.removeAllChannels()}catch(e){}chan=null;user=null;wid=null;role=null;started=null;chip('Sign in to sync');closeM()}}
 function init(){
  var CH='padding:7px 12px;border-radius:20px;border:1px solid #6b7a70;background:rgba(20,28,20,.92);color:#EEF1EC;font:600 12px -apple-system,Segoe UI,sans-serif;cursor:pointer';
  var d=document.createElement('div');d.id='hubDock';d.style.cssText='position:fixed;left:12px;bottom:12px;display:flex;gap:8px;z-index:50';

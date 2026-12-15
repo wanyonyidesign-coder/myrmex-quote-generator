@@ -1,8 +1,9 @@
-const CACHE_NAME = 'myrmex-app-v13';
+const CACHE_NAME = 'myrmex-app-v14';
 const ASSETS = [
   './index.html',
   './home.html',
   './clients.html',
+  './team.html',
   './tools.html',
   './quotes.html',
   './invoices.html',
